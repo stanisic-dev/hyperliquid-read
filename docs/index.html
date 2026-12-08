@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hyperliquid-read — live BTC order book and trades</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A read-only Hyperliquid client running in your browser: the BTC order book and trade tape over the public info API and WebSocket, with a recorded replay as fallback.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa;
+    --accent: #0969da; --good: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+    --bidbar: rgba(26, 127, 55, .14); --askbar: rgba(207, 34, 46, .13);
+  }
+  :root[data-theme="dark"] { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #30363d; --soft: #151b23; --accent: #4493f8; --good: #3fb950; --warn: #d29922; --bad: #f85149; --bidbar: rgba(63, 185, 80, .16); --askbar: rgba(248, 81, 73, .15); }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; max-width: 820px; }
+  a { color: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  button { height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button svg { width: 16px; height: 16px; flex: none; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .badge svg { width: 10px; height: 10px; }
+  .badge.live { color: var(--good); border-color: var(--good); }
+  .badge.live svg { animation: pulse 1.6s ease-in-out infinite; }
+  .badge.replay { color: var(--warn); border-color: var(--warn); }
+  .badge.down { color: var(--bad); border-color: var(--bad); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  #status { font-size: 13px; color: var(--muted); min-height: 20px; flex: 1 1 260px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--soft); padding: 12px; min-width: 0; }
+  .panel h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; }
+  .panel h2 span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .panel h2 svg { width: 16px; height: 16px; color: var(--accent); }
+  .panel h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; table-layout: fixed; }
+  th { text-align: right; font-weight: 600; color: var(--muted); padding: 4px 8px; border-bottom: 1px solid var(--line); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  td { text-align: right; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  tr.ask td:first-child { color: var(--bad); }
+  tr.bid td:first-child { color: var(--good); }
+  tr.ask { background: linear-gradient(to left, var(--askbar) var(--w, 0%), transparent var(--w, 0%)); }
+  tr.bid { background: linear-gradient(to left, var(--bidbar) var(--w, 0%), transparent var(--w, 0%)); }
+  tr.mid td { padding: 6px 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--fg); font-weight: 600; }
+  tr.mid td:last-child { color: var(--muted); font-weight: 400; }
+  tr.buy td:nth-child(2) { color: var(--good); }
+  tr.sell td:nth-child(2) { color: var(--bad); }
+  tr.fresh { animation: flash .8s ease-out; }
+  @keyframes flash { from { background: var(--askbar); } to { background: transparent; } }
+  tr.fresh.buy { animation-name: flashb; }
+  @keyframes flashb { from { background: var(--bidbar); } to { background: transparent; } }
+  .tape { max-height: 600px; overflow: auto; }
+  .empty { color: var(--muted); font-size: 14px; padding: 16px 4px; text-align: center; }
+  dl.kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+  dl.kv div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--soft); min-width: 0; }
+  dl.kv dt { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  dl.kv dt svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+  dl.kv dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .how { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .how div { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .how h3 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  .how h3 svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+  .how p { margin: 0; color: var(--muted); font-size: 14px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { .grid, .how { grid-template-columns: 1fr; } dl.kv { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tape { max-height: 420px; } }
+  @media (max-width: 560px) { main { padding: 22px 12px 40px; } h1 { font-size: 23px; } .bar button { flex: 1 1 auto; justify-content: center; } th, td { padding-left: 4px; padding-right: 4px; } table { font-size: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .badge.live svg, tr.fresh { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>hyperliquid-read</h1>
+  <p class="lead">The BTC perpetual order book and trade tape on Hyperliquid, read straight from your browser through the
+  public info API and WebSocket. Nothing here can sign or trade: the <a href="https://github.com/stanisic-dev/hyperliquid-read">library</a>
+  only reads. If the live API cannot be reached, the page replays three recorded minutes through the same code.</p>
+
+  <div class="bar">
+    <button id="live" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3.05 3.05a.75.75 0 0 1 0 1.06 5.5 5.5 0 0 0 0 7.78.75.75 0 1 1-1.06 1.06 7 7 0 0 1 0-9.9.75.75 0 0 1 1.06 0zm9.9 0a.75.75 0 0 1 1.06 0 7 7 0 0 1 0 9.9.75.75 0 1 1-1.06-1.06 5.5 5.5 0 0 0 0-7.78.75.75 0 0 1 0-1.06z"/></svg><span>Live</span></button>
+    <button id="replay" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7.75.75 0 1 1 1.42.48A4 4 0 1 0 8 4h-.94l1.22 1.22a.75.75 0 0 1-1.06 1.06L4.72 3.78a.75.75 0 0 1 0-1.06l2.5-2.5a.75.75 0 0 1 1.06 1.06L7.06 2.5H8z"/></svg><span>Replay recorded data</span></button>
+    <button id="pause" type="button" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2h2v12h-2zM9.5 2h2v12h-2z"/></svg><span>Pause</span></button>
+    <button id="theme" type="button" aria-label="Toggle theme"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg><span>Theme</span></button>
+    <span id="badge" class="badge" role="status"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg><span>Idle</span></span>
+    <span id="status" aria-live="polite"></span>
+  </div>
+
+  <dl class="kv">
+    <div><dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 8h3l2-5 4 10 2-5h3v1.5h-2l-3 7-4-10-1 2H1z"/></svg>Mid</dt><dd id="k-mid">—</dd></div>
+    <div><dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 3h12v1.5H2zm0 8.5h12V13H2zM7.25 5.5h1.5v5h-1.5z"/></svg>Spread</dt><dd id="k-spread">—</dd></div>
+    <div><dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.25 1h1.5v2.1l5.1 1.3-.37 1.46L12.4 5.6 14.5 10a2.5 2.5 0 0 1-5 0l2.03-4.27L8.75 5v8.5H12V15H4v-1.5h3.25V5l-2.78.73L6.5 10a2.5 2.5 0 0 1-5 0l2.1-4.4-1.08.27-.37-1.46 5.1-1.3z"/></svg>Book imbalance</dt><dd id="k-imb">—</dd></div>
+    <div><dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 13.5h13V15h-13zM2.5 8h2.5v4.5H2.5zm4.25-4h2.5v8.5h-2.5zM11 6h2.5v6.5H11z"/></svg>Buy share, last 50</dt><dd id="k-flow">—</dd></div>
+  </dl>
+
+  <div class="grid">
+    <section class="panel">
+      <h2><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.5h14V4H1zm0 3h10V7H1zm0 3h12V10H1zm0 3h7V13H1z"/></svg>Order book · BTC</span><small id="booktime">waiting for data</small></h2>
+      <table aria-label="BTC order book">
+        <thead><tr><th>Price</th><th>Size (BTC)</th><th>Total</th><th>Orders</th></tr></thead>
+        <tbody id="book"><tr><td colspan="4" class="empty">No book yet.</td></tr></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 1.5 1.5 5 5 8.5V6h9.5V4H5zm6 6V10H1.5v2H11v2.5L14.5 11z"/></svg>Trades · BTC</span><small id="tradecount">0 trades</small></h2>
+      <div class="tape">
+        <table aria-label="Recent BTC trades">
+          <thead><tr><th>Time</th><th>Price</th><th>Size</th><th>Value</th></tr></thead>
+          <tbody id="trades"><tr><td colspan="4" class="empty">No trades yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="how">
+    <div><h3><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 2 3.5V8c0 3.3 2.5 6.2 6 7 3.5-.8 6-3.7 6-7V3.5zm-.75 9.56-2.4-2.4 1.06-1.06 1.34 1.34 3.1-3.1 1.06 1.06z"/></svg>Read only</h3>
+    <p>Every call goes to the public <code>/info</code> endpoint or a WebSocket subscription. There is no signing code and no call to <code>/exchange</code>.</p></div>
+    <div><h3><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 2v4h-4V4.5h1.6A5 5 0 0 0 3 8H1.5a6.5 6.5 0 0 1 10.5-5.1V2zM2.5 14v-4h4v1.5H4.9A5 5 0 0 0 13 8h1.5A6.5 6.5 0 0 1 4 13.1V14z"/></svg>Reconnects by itself</h3>
+    <p>Dropped sockets come back with exponential backoff and jitter, all subscriptions are sent again, and a ping keeps quiet connections alive.</p></div>
+    <div><h3><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2.5h12A1.5 1.5 0 0 1 15.5 4v8a1.5 1.5 0 0 1-1.5 1.5H2A1.5 1.5 0 0 1 .5 12V4A1.5 1.5 0 0 1 2 2.5zM6.5 5.5v5l4-2.5z"/></svg>Replay fallback</h3>
+    <p>The replay is a fake WebSocket fed from a recording. The page code does not know the difference, which is also how the tests work.</p></div>
+  </div>
+
+  <footer>Data: Hyperliquid public API. MIT licensed. Not affiliated with Hyperliquid.</footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
