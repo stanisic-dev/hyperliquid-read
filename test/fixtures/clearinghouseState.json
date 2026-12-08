@@ -1,0 +1,88 @@
+{
+ "marginSummary": {
+  "accountValue": "3207124.1188750002",
+  "totalNtlPos": "2531636.8527580001",
+  "totalRawUsd": "3512697.7686129999",
+  "totalMarginUsed": "126581.842581"
+ },
+ "crossMarginSummary": {
+  "accountValue": "3207124.1188750002",
+  "totalNtlPos": "2531636.8527580001",
+  "totalRawUsd": "3512697.7686129999",
+  "totalMarginUsed": "126581.842581"
+ },
+ "crossMaintenanceMarginUsed": "25316.368446",
+ "withdrawable": "2953960.43365",
+ "assetPositions": [
+  {
+   "type": "oneWay",
+   "position": {
+    "coin": "BTC",
+    "szi": "0.16719",
+    "leverage": {
+     "type": "cross",
+     "value": 20
+    },
+    "entryPx": "47593.1",
+    "positionValue": "7966.018335",
+    "unrealizedPnl": "8.913857",
+    "returnOnEquity": "0.0224047756",
+    "liquidationPx": null,
+    "marginUsed": "398.300916",
+    "maxLeverage": 50,
+    "cumFunding": {
+     "allTime": "-612213.302643",
+     "sinceOpen": "5.000081",
+     "sinceChange": "0.099558"
+    }
+   }
+  },
+  {
+   "type": "oneWay",
+   "position": {
+    "coin": "ETH",
+    "szi": "-4.966",
+    "leverage": {
+     "type": "cross",
+     "value": 20
+    },
+    "entryPx": "1447.02",
+    "positionValue": "7193.251",
+    "unrealizedPnl": "-7.312822",
+    "returnOnEquity": "-0.0203531448",
+    "liquidationPx": "635823.1885612262",
+    "marginUsed": "359.66255",
+    "maxLeverage": 50,
+    "cumFunding": {
+     "allTime": "-483619.640718",
+     "sinceOpen": "-2.553396",
+     "sinceChange": "-0.031556"
+    }
+   }
+  },
+  {
+   "type": "oneWay",
+   "position": {
+    "coin": "ATOM",
+    "szi": "-2765.73",
+    "leverage": {
+     "type": "cross",
+     "value": 20
+    },
+    "entryPx": "1.0323",
+    "positionValue": "2840.681283",
+    "unrealizedPnl": "14.524053",
+    "returnOnEquity": "0.1017373624",
+    "liquidationPx": "1140.0770807986",
+    "marginUsed": "142.034064",
+    "maxLeverage": 50,
+    "cumFunding": {
+     "allTime": "-30247.090385",
+     "sinceOpen": "7.165889",
+     "sinceChange": "0.0"
+    }
+   }
+  }
+ ],
+ "time": 1796739236077
+}

@@ -1,0 +1,29 @@
+{
+  "name": "hyperliquid-read",
+  "version": "0.1.0",
+  "description": "A small read-only Hyperliquid client: markets, mids, L2 book, trades, funding, and an address's positions, orders and fills, plus WebSocket subscriptions with reconnect and backoff. No signing, no trading.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\"",
+    "coverage": "tsc -p tsconfig.test.json && node --test --experimental-test-coverage --test-coverage-exclude=\"dist-test/test/**\" \"dist-test/test/*.test.js\"",
+    "demo": "npm run build && rm -rf docs/lib && mkdir -p docs/lib && cp dist/*.js docs/lib/",
+    "check:docs": "node tools/check-docs.mjs"
+  },
+  "keywords": ["hyperliquid", "orderbook", "websocket", "market-data", "read-only", "funding", "perpetuals"],
+  "author": "Stanišić (stanisic-dev)",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  },
+  "homepage": "https://stanisic-dev.github.io/hyperliquid-read/",
+  "repository": { "type": "git", "url": "https://github.com/stanisic-dev/hyperliquid-read.git" }
+}
