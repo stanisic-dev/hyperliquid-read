@@ -56,7 +56,10 @@ function renderBook(raw) {
   const body = $("book");
   const rows = [];
   for (const l of [...asks].reverse()) rows.push(row("ask", [fmtPx(l.px), fmtSz(l.sz), fmtSz(l.cum), String(l.n)], `${((l.cum / max) * 100).toFixed(1)}%`));
-  rows.push(row("mid", [b.mid !== null ? fmtPx(b.mid) : "—", "", "", b.spread !== null ? `spread ${b.spread.toFixed(1)}` : ""]));
+  const mid = row("mid", [b.mid !== null ? fmtPx(b.mid) : "—", b.spread !== null ? `spread ${b.spread.toFixed(1)}` : ""]);
+  mid.cells[0].colSpan = 2;
+  mid.cells[1].colSpan = 2; // the spread label gets two columns so it is never cut on phones
+  rows.push(mid);
   for (const l of bids) rows.push(row("bid", [fmtPx(l.px), fmtSz(l.sz), fmtSz(l.cum), String(l.n)], `${((l.cum / max) * 100).toFixed(1)}%`));
   body.replaceChildren(...rows);
   $("booktime").textContent = `${fmtTime(b.time)} · ${b.bids.length + b.asks.length} levels`;

@@ -24,7 +24,8 @@ export class InfoClient {
     timeoutMs;
     constructor(opts = {}) {
         this.url = (opts.baseUrl ?? MAINNET_API).replace(/\/+$/, "") + "/info";
-        const f = opts.fetch ?? globalThis.fetch;
+        // Browsers throw "Illegal invocation" when window.fetch is called with another `this`, so bind the global.
+        const f = opts.fetch ?? (globalThis.fetch ? globalThis.fetch.bind(globalThis) : undefined);
         if (!f)
             throw new TypeError("no fetch available; pass options.fetch");
         this.fetchFn = f;

@@ -121,6 +121,19 @@ test("no fetch available → clear error", () => {
   assert.ok(new InfoClient()); // global fetch is used when present
 });
 
+test("default fetch is called with globalThis as this (browsers throw Illegal invocation otherwise)", async () => {
+  const saved = globalThis.fetch;
+  try {
+    (globalThis as { fetch?: unknown }).fetch = function (this: unknown) {
+      if (this !== globalThis) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      return Promise.resolve(new Response(JSON.stringify({ BTC: "1" }), { status: 200 }));
+    };
+    assert.deepEqual(await new InfoClient().allMids(), { BTC: "1" });
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
 test("throttle spaces requests by minIntervalMs", async () => {
   let t = 1000;
   const slept: number[] = [];
