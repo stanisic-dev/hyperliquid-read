@@ -1,6 +1,25 @@
+<!-- hyperliquid-read · README styled per stanisic-dev README-STYLE.md -->
+<p align="center">
+  <a href="https://stanisic-dev.github.io/hyperliquid-read/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="docs/media/banner-light.png">
+      <img alt="hyperliquid-read — Read-only Hyperliquid client with live WebSockets" src="docs/media/banner-dark.png" width="100%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/stanisic-dev/hyperliquid-read/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/stanisic-dev/hyperliquid-read/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
+  <a href="https://github.com/stanisic-dev/hyperliquid-read/commits/main"><img alt="Version" src="https://img.shields.io/badge/version-0.1.0-ff8a3d?style=flat-square"></a>
+  <a href="https://github.com/stanisic-dev/hyperliquid-read"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white"></a>
+  <a href="https://stanisic-dev.github.io/hyperliquid-read/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-ff5a1f?style=flat-square&logo=googlechrome&logoColor=white"></a>
+</p>
+
 # hyperliquid-read
 
-[![CI](https://github.com/stanisic-dev/hyperliquid-read/actions/workflows/ci.yml/badge.svg)](https://github.com/stanisic-dev/hyperliquid-read/actions/workflows/ci.yml)
+**Read-only Hyperliquid client with live WebSockets**
 
 A small, typed, **read-only** client for Hyperliquid's public API. It covers the calls I actually use: markets and
 asset contexts, mid prices, the L2 order book, recent trades, funding history, and for any address its positions,
@@ -11,7 +30,11 @@ dependencies; `fetch`, the WebSocket constructor and the timers are all injectab
 **It cannot trade.** There is no signing code, no private key handling and no call to the `/exchange` endpoint
 anywhere in this package. It only talks to `POST /info` and to read-only WebSocket subscriptions.
 
-**Live demo:** https://stanisic-dev.github.io/hyperliquid-read/ — the BTC order book and trade tape, straight from
+<p align="center">
+  <a href="https://stanisic-dev.github.io/hyperliquid-read/"><img alt="Open the live demo" src="https://img.shields.io/badge/%E2%96%B6%20%20Live%20demo-stanisic--dev.github.io%2Fhyperliquid--read-ff5a1f?style=for-the-badge"></a>
+</p>
+
+The BTC order book and trade tape, straight from
 Hyperliquid in your browser. If the API cannot be reached, it switches to three recorded minutes and says so.
 
 ![demo](docs/demo.png)
@@ -113,6 +136,47 @@ the REST call fails it carries on with the socket alone; if the socket does not 
 `docs/replay.json` (about 180 kB: three minutes of BTC, a book every 1.5 s and every trade) played through
 `replaySocket`. `#replay` in the URL starts in replay mode, `#theme=dark|light` picks the theme.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  I["info.ts<br/>POST /info + throttle"] --> PA["parse.ts<br/>decimal strings → numbers"]
+  W["ws.ts<br/>subscriptions · ping · stale check"] --> E["emitter.ts<br/>routing by channel + coin/user"]
+  W -- "close / stale" --> BO["backoff with jitter<br/>reconnect + resubscribe"]
+  BO --> W
+  RP["replay.ts<br/>recorded frames"] --> E
+```
+
+
+## Tech stack
+
+- TypeScript 5 (strict), no runtime dependencies
+- Native `fetch` and `WebSocket` (Node 22+ and browsers)
+- `node:test` with captured real frames
+- GitHub Actions, GitHub Pages demo
+
+
+## Project structure
+
+```text
+package.json
+src/emitter.ts
+src/index.ts
+src/info.ts
+src/parse.ts
+src/replay.ts
+src/throttle.ts
+src/types.ts
+src/ws.ts
+test/helpers.ts
+test/info.test.ts
+test/parse.test.ts
+test/replay.test.ts
+test/ws.test.ts
+tools/check-docs.mjs
+docs/            the browser demo, served by GitHub Pages
+```
+
 ## Limits
 
 - Read only, by design. If you need to place orders, use Hyperliquid's official SDKs.
@@ -125,6 +189,17 @@ the REST call fails it carries on with the socket alone; if the socket does not 
 - The socket's default routing assumes one address per user subscription channel, which is how the API behaves for
   `userFills`. For anything unusual, pass a matcher.
 
+## Contributing
+
+Issues and pull requests are welcome. Please keep changes small and run the tests before opening a PR; a bug report with a failing input is the most useful thing you can send me.
+
 ## License
 
 MIT
+
+---
+
+<p align="center">
+  <a href="https://github.com/stanisic-dev"><img alt="stanisic-dev" src="docs/media/banner-mark.svg" width="28" height="28"></a><br>
+  <sub>Part of the <a href="https://github.com/stanisic-dev"><b>stanisic-dev</b></a> portfolio · built by Stanišić in Belgrade · <a href="mailto:stanisic.dev@gmail.com">stanisic.dev@gmail.com</a></sub>
+</p>
