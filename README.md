@@ -147,14 +147,12 @@ flowchart LR
   RP["replay.ts<br/>recorded frames"] --> E
 ```
 
-
 ## Tech stack
 
 - TypeScript 5 (strict), no runtime dependencies
 - Native `fetch` and `WebSocket` (Node 22+ and browsers)
 - `node:test` with captured real frames
 - GitHub Actions, GitHub Pages demo
-
 
 ## Project structure
 
