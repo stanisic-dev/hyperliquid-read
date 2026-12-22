@@ -41,14 +41,14 @@ Hyperliquid in your browser. If the API cannot be reached, it switches to three 
 
 ## Background
 
-Formion is the trading analytics platform I build. A few of its tabs read Hyperliquid: whale positions, the trade
-tape with who bought and who sold, funding, the book. Every trade on Hyperliquid carries both addresses, which makes
-it one of the few venues where you can see who is trading, not only how much.
+Traders want to see who is trading on Hyperliquid, not only how much: whale positions, the trade tape with who bought
+and who sold, funding, the book. Every trade on Hyperliquid carries both addresses, which makes it one of the few
+venues where that is possible.
 
-The code that read all this grew inside the app next to collectors, storage and UI. The reading part was the piece I
-kept copying into scripts and studies, and the piece that broke in the most annoying ways: sockets that went silent
-without closing, reconnects that forgot half the subscriptions, string numbers sneaking into math. This repository is
-that part on its own, with the reconnect logic tested against a fake socket instead of against my patience.
+Reading that data looks simple until it runs for days. The parts that break are the annoying ones: sockets that go
+silent without closing, reconnects that forget half the subscriptions, string numbers sneaking into math. This
+repository is a small read-only client that handles those cases, with the reconnect logic tested against a fake socket
+instead of against my patience.
 
 ## How it works
 
